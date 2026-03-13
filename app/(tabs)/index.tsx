@@ -1,98 +1,143 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import {  router, useFocusEffect } from "expo-router";
+import ScreenLayout from "@/components/ScreenLayout";
+import { LinearGradient } from "expo-linear-gradient";
+import TaskItem from "@/components/TaskItem";
+import { getTodos } from "@/api/todoApi";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+   const completed = 70;
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+     const [todos, setTodos] = useState<any[]>([]);
+const [loading, setLoading] = useState(true);
+  const loadTodos = async () => {
+    try {
+         setLoading(true);
+      const data = await getTodos();
+      setTodos(data);
+    } catch (error) {
+      console.log(error);
+    }finally {
+    setLoading(false);
+  }
+  };
+
+  useFocusEffect(
+  useCallback(() => {
+    loadTodos();
+  }, [])
+);
+ 
+if (loading) {
+  return <ActivityIndicator size="large" />;
+}
+  return (
+     <ScreenLayout title="Home" showBack ={false}>
+      
+     
+        <LinearGradient start={{ x: 0, y: 0 }}
+end={{ x: 1, y: 0 }} colors={["#73c075ff", "#7aec80ff"]} style={styles.card}>
+      <Text style={styles.text}>Today's progress summery</Text>
+      <Text style={styles.subText}>10 Tasks</Text>
+         <View style={styles.row}>
+        <Text style={styles.percentText}>{completed}% Completed</Text>
+        <Text style={styles.percentText}>
+          {100 - completed}% Remaining
+        </Text>
+      </View>
+
+    
+      <View style={styles.progressBackground}>
+        <View
+          style={[
+            styles.progressFill,
+            { width: `${completed}%` },
+          ]}
+        />
+      </View>
+    </LinearGradient>
+
+     <View style={styles.row}>
+      <Text style={styles.title}>Today's Task</Text>
+      <Pressable onPress={()=>router.push("/tasks")}>
+           <Text style={styles.subTitle}>See All</Text>
+      </Pressable>
+     
+    </View>
+        {loading ? (  <View style={{ flex:1, justifyContent:"center", alignItems:"center" }}>
+    <ActivityIndicator size="large" />
+  </View>) : (
+   <FlatList 
+   showsVerticalScrollIndicator={false}
+    contentContainerStyle={{ paddingHorizontal: 10 }}
+        data={todos}
+        keyExtractor={(item) => item._id}
+        renderItem={({ item }) => (
+          <TaskItem
+            title={item.title}
+            subtitle={item.description}
+          />
+        )}
+      />
+        )} 
+
+ 
+      </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  viewMargin:{
+    margin:5
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+ card: {
+    borderRadius: 12,
+    padding: 20,
+    marginVertical: 15,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  text: {
+    color: "white",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  subText: {
+    color: "white",
+    fontSize: 16,
+    marginTop:10,
+    
+  },
+  title:{
+    color :"green",
+    fontSize:18,
+
+  },
+   subTitle:{
+    color :"green",
+    fontSize:14,
+    
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 6,
+    marginTop:10
+  },
+
+  percentText: {
+    color: "white",
+    fontSize: 12,
+  },
+
+  progressBackground: {
+    height: 8,
+    backgroundColor: "rgba(255,255,255,0.3)",
+    borderRadius: 10,
+    overflow: "hidden",
+    marginBottom:10
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: "white",
   },
 });
